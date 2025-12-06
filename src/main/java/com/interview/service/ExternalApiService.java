@@ -6,11 +6,11 @@ import io.vertx.circuitbreaker.CircuitBreaker;
 import io.vertx.circuitbreaker.CircuitBreakerOptions;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
+import io.vertx.core.buffer.Buffer;
 import io.vertx.core.json.JsonObject;
 import io.vertx.ext.web.client.HttpResponse;
 import io.vertx.ext.web.client.WebClient;
 import io.vertx.ext.web.client.WebClientOptions;
-import io.vertx.core.buffer.Buffer;
 
 public class ExternalApiService {
 
@@ -48,14 +48,12 @@ public class ExternalApiService {
 
     private Future<String> executeGet(String uri, String extractField) {
         return circuitBreaker.executeWithFallback(promise -> {
-            webClient.get(443, config.externalApiHost(), uri)
-                .send() // No more .expect() calls here
+            // FIX: Use config.externalApiPort() instead of 443
+            webClient.get(config.externalApiPort(), config.externalApiHost(), uri)
+                .send()
                 .onSuccess(response -> {
                     try {
-                        // 1. Manual Validation (Robust & Deprecation-Free)
                         validateResponse(response, uri);
-                        
-                        // 2. Extraction
                         JsonObject body = response.bodyAsJsonObject();
                         String value = body.getString(extractField);
                         
@@ -74,17 +72,10 @@ public class ExternalApiService {
         });
     }
 
-    /**
-     * explicit validation logic.
-     * Checks HTTP Status and Content-Type.
-     */
     private void validateResponse(HttpResponse<Buffer> response, String uri) {
-        // Check Status Code (200 OK)
         if (response.statusCode() != 200) {
             throw new RuntimeException("Invalid HTTP Status: " + response.statusCode() + " from " + uri);
         }
-
-        // Check Content-Type (Must be JSON)
         String contentType = response.getHeader("Content-Type");
         if (contentType == null || !contentType.contains("application/json")) {
             throw new RuntimeException("Invalid Content-Type: " + contentType + " from " + uri);

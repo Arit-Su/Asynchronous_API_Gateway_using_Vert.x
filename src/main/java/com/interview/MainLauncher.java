@@ -18,7 +18,6 @@ public class MainLauncher {
     public static void main(String[] args) {
         Vertx vertx = Vertx.vertx();
 
-        // Load config from Environment Variables (Priority)
         ConfigStoreOptions envStore = new ConfigStoreOptions()
             .setType("env")
             .setConfig(new JsonObject().put("keys", new JsonArray()

@@ -28,10 +28,8 @@ public class GatewayVerticle extends AbstractVerticle {
         this.apiService = new ExternalApiService(vertx, config);
         Router router = Router.router(vertx);
 
-        // 1. Logging Middleware (Helps debug "Not Found" issues)
         router.route().handler(LoggerHandler.create());
 
-        // 2. Root Handler (Fixes the immediate "404 on localhost:8080" confusion)
         router.get("/").handler(ctx -> ctx.json(new JsonObject()
             .put("message", "API Gateway is running")
             .put("endpoints", new JsonObject()
@@ -40,13 +38,10 @@ public class GatewayVerticle extends AbstractVerticle {
             )
         ));
 
-        // 3. Main Business Endpoint
         router.get("/aggregate").handler(this::handleAggregate);
 
-        // 4. Global Error Handling
         router.errorHandler(500, this::handleGlobalError);
 
-        // 5. Start Server
         vertx.createHttpServer()
             .requestHandler(router)
             .listen(config.serverPort())
@@ -58,7 +53,6 @@ public class GatewayVerticle extends AbstractVerticle {
     }
 
     private void handleAggregate(RoutingContext ctx) {
-        // IDs are now pulled from Constants (or could be pulled from Request Params)
         Future<String> titleFuture = apiService.getPostTitle(AppConstants.TARGET_POST_ID);
         Future<String> nameFuture = apiService.getAuthorName(AppConstants.TARGET_USER_ID);
 
